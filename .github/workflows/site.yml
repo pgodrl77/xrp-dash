@@ -34,6 +34,7 @@ jobs:
           # 2026-12-20 예약(cron) 실행이 15분~1시간씩 밀려 화면이 멈춰 보임 → 한 번 켜지면 안에서 2분마다 계산해 올리고, 끝날 때 다음 실행을 직접 켬
           end=$(( $(date +%s) + 21000 ))
           while :; do
+            git fetch -q origin main && git checkout -q origin/main -- index.html .github app/build.py 2>/dev/null || true   # 화면 수정은 다음 2분 안에 반영
             rm -rf site && mkdir -p site
             python3 app/build.py site || true
             cp index.html site/index.html
