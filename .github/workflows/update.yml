@@ -1,0 +1,24 @@
+name: xrp plan update
+# 15분마다 1시간봉 자료를 이어 붙이고 매매 계획(data/plan.json)을 다시 계산해 커밋 → GitHub Pages 화면이 읽음
+on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: xrp-plan
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 계산
+        run: python3 runner/run.py
+      - name: 커밋
+        run: |
+          git config user.name "xrp-bot"
+          git config user.email "xrp-bot@users.noreply.github.com"
+          git add data/plan.json data/hist_1H.json
+          git diff --cached --quiet || (git commit -m "plan $(date -u +%m-%d_%H:%M)" && git pull --rebase && git push)
