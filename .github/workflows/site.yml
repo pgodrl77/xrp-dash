@@ -1,0 +1,41 @@
+name: xrp dashboard build
+# 5분마다 선박 대시보드와 같은 계산(app/dash.py)을 돌려 site 브랜치(휴대폰 화면)에 올림. 바뀌는 상태 파일(app/*.json)은 site 브랜치 state/ 에 이어서 보관
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: xrp-site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 이전 상태 가져오기
+        run: |
+          git fetch --depth=1 origin site || true
+          if git rev-parse -q --verify origin/site >/dev/null; then
+            mkdir -p /tmp/prev && git --work-tree=/tmp/prev checkout origin/site -- state 2>/dev/null || true
+            [ -d /tmp/prev/state ] && cp -f /tmp/prev/state/*.json app/ || true
+            git reset -q
+          fi
+      - name: 계산
+        run: |
+          mkdir -p site
+          python3 app/build.py site
+      - name: site 브랜치에 올리기
+        run: |
+          cp index.html site/index.html
+          cp app/xrp_full_chart.html site/full.html
+          cp app/icon192.png app/icon512.png site/
+          printf '{"name":"XRP 차트","short_name":"XRP 차트","start_url":"index.html","display":"standalone","background_color":"#0e1116","theme_color":"#0e1116","icons":[{"src":"icon192.png","sizes":"192x192","type":"image/png"},{"src":"icon512.png","sizes":"512x512","type":"image/png"}]}' > site/manifest.json
+          mkdir -p site/state && cp app/*.json site/state/
+          cd site && git init -q -b site && git add -A
+          git -c user.name=xrp-bot -c user.email=xrp-bot@users.noreply.github.com commit -qm "site $(date -u +%m-%d_%H:%M)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
