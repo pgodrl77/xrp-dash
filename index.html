@@ -109,7 +109,9 @@ async function getD(tf){if(!OKB[tf]){tf='1H';try{localStorage.setItem('tf',tf)}c
  let r;try{r=await tfetch('data/d_'+tf+'.json?v='+Date.now(),20000);}catch(e){throw '계산 파일을 못 받음('+e+')';}
  if(!r.ok)throw '계산 파일 응답 '+r.status;const d=await r.json();
  try{const j=await (await tfetch('https://www.okx.com/api/v5/market/candles?instId=XRP-USDT-SWAP&bar='+(OKB[tf]||tf)+'&limit=3',6000)).json();
-  const C=d.candles||[];(j.data||[]).slice().reverse().forEach(x=>{const k=C.findIndex(c=>c[0]===+x[0]);if(k>=0)C[k]=[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]];else if(C.length&&+x[0]>C[C.length-1][0])C.push([+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]);});
+  const C=d.candles||[],n0=C.length;(j.data||[]).slice().reverse().forEach(x=>{const k=C.findIndex(c=>c[0]===+x[0]);if(k>=0)C[k]=[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]];else if(C.length&&+x[0]>C[C.length-1][0])C.push([+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]);});
+  // 새 봉을 붙였으면 같은 길이였던 선(EMA·RSI·슈퍼트렌드)도 마지막 값을 이어 붙여 봉과 칸을 맞춤(길이가 달라지면 확대 화면에서 선이 따로 놂)
+  const add=C.length-n0;if(add>0)['ema10','ema20','ema50','rsi','st'].forEach(a=>{const A=d[a];if(Array.isArray(A)&&A.length===n0&&A.length)for(let i=0;i<add;i++)A.push(A[A.length-1]);});
   if(C.length)d.price=C[C.length-1][4];}catch(e){}
  return d;}
 async function load(){DG('불러오는 중… ('+tf+')');document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
