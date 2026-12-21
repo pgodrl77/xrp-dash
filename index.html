@@ -53,7 +53,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 @media(min-height:601px){#chips .chip{font-size:13px;padding:3px 6px}}
 @media(min-height:601px){#chips .chip{font-size:14px!important;padding:3px 6px!important}}
 #xal{position:absolute;left:50%;transform:translateX(-50%);top:26px;z-index:6;max-width:92%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(13,17,23,.94);border:1px solid #d29922;color:#e6e8eb;padding:4px 12px;border-radius:8px;cursor:pointer}#xal:empty{display:none}
-</style></head><body><div class="wrap">
+</style></head><body><div class="wrap"><div id="dg" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#3b2300;color:#ffd58a;font:12px sans-serif;padding:4px 8px;display:none"></div>
+<script>window.DG=function(t){var e=document.getElementById('dg');if(e){e.style.display='block';e.textContent=t;}};window.addEventListener('error',function(e){DG('오류: '+(e.message||e)+' @'+(e.lineno||''));});window.addEventListener('unhandledrejection',function(e){DG('오류: '+(e.reason&&e.reason.message||e.reason));});</script>
+
 <div class="top"><div><div class="mut">XRP-USDT 무기한 · OKX</div><div style="display:flex;align-items:baseline;gap:8px"><div class="px" id="px">—</div><div id="pxc" style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap"></div></div></div>
 <div class="pnl" id="pnl"></div><div id="chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
 <button id="land">⟲ 가로 보기</button><div class="tfs" id="tfs"><button data-tf="5m">5분</button><button data-tf="15m">15분</button><button data-tf="1H">1시간</button><button data-tf="4H">4시간</button><button data-tf="1D">일봉</button><button data-tf="1W">주봉</button><button data-tf="1M">월봉</button><a href="full.html" target="_blank" title="2013년부터 전체 차트">전체<span class="yr">&nbsp;2013~</span></a></div></div>
@@ -80,7 +82,7 @@ const SLN=()=>{const h=D.hold||{},s=SL();if(!h.entry||!s)return '손절';const L
 document.querySelectorAll('#tfs button').forEach(b=>{b.onclick=()=>{tf=b.dataset.tf;try{localStorage.setItem('tf',tf)}catch(e){};load()};});
 // 2026-10-28 사용자 "스크린샷 이름 업데이트": 화면 파일(dash.html)이 바뀌면 열어 둔 화면도 F5 없이 스스로 새로고침
 let HV=null;async function selfReload(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const v=t;/* 2026-11-20: 길이+끝 200자만 비교하면 같은 길이 수정이 안 잡혀서 전체 비교 */if(HV===null)HV=v;else if(v!==HV)location.reload();}catch(e){}}
-setInterval(selfReload,10000);selfReload();
+/* 2026-12-20 githack 에서는 자동 새로고침 끔(빈 화면 반복 방지) */
 // 2026-12-20 사용자 "한 시간 봉에서 ema 10 이 ema 20 교차 알림 차트에 넣어줘": 1시간봉 EMA10·EMA20 교차(D.x1020, 어느 봉 크기를 보든 옴).
 //   오른쪽 칸에 지금 상태·마지막 확정 교차, 새로 확정된 교차가 생기면 차트 위 노란 띠 + 탭 제목 + 짧은 소리(띠를 누르면 닫힘, 본 교차는 localStorage x1020seen).
 //   1시간 차트에는 교차한 봉의 EMA 자리에 동그라미(draw). 백테스트상 매매 신호는 아님 — 칸 맨 아래 줄에 마우스를 올리면 숫자.
@@ -110,8 +112,8 @@ async function getD(tf){if(!OKB[tf]){tf='1H';try{localStorage.setItem('tf',tf)}c
   const C=d.candles||[];(j.data||[]).slice().reverse().forEach(x=>{const k=C.findIndex(c=>c[0]===+x[0]);if(k>=0)C[k]=[+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]];else if(C.length&&+x[0]>C[C.length-1][0])C.push([+x[0],+x[1],+x[2],+x[3],+x[4],+x[5]]);});
   if(C.length)d.price=C[C.length-1][4];}catch(e){}
  return d;}
-async function load(){document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
- try{D=await getD(tf);if(D.error)throw D.error;side();draw();$('st').textContent='갱신 '+new Date().toLocaleTimeString()+' · 10초마다 자동';}catch(e){$('st').textContent='연결 오류: '+e;if(!D)$('pxc').textContent='불러오기 실패: '+e+' (10초 뒤 다시)';}}
+async function load(){DG('불러오는 중… ('+tf+')');document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.tf===tf));
+ try{D=await getD(tf);if(D.error)throw D.error;side();draw();var _e=document.getElementById('dg');if(_e)_e.style.display='none';$('st').textContent='갱신 '+new Date().toLocaleTimeString()+' · 10초마다 자동';}catch(e){$('st').textContent='연결 오류: '+e;DG('연결 오류: '+e);if(!D)$('pxc').textContent='불러오기 실패: '+e+' (10초 뒤 다시)';}}
 // 2026-11-12: 장기 롱 '3개월 체결' 확률을 현재가에 맞춰 계산 (r=지정가/현재가 → 90일 안에 닿을 확률 %, 11/12 모델: _plan/cloud_bt/f9.py)
 const P3M=[[0.4,1.8],[0.41,2.1],[0.42,2.5],[0.43,2.9],[0.44,3.3],[0.45,3.8],[0.46,4.3],[0.47,4.8],[0.48,5.4],[0.49,5.9],[0.5,6.6],[0.51,7.3],[0.52,8.0],[0.53,8.9],[0.54,9.7],[0.55,10.7],[0.56,11.7],[0.57,12.8],[0.58,14.0],[0.59,15.2],[0.6,16.6],[0.61,18.0],[0.62,19.5],[0.63,21.0],[0.64,22.7],[0.65,24.5],[0.66,26.4],[0.67,28.3],[0.68,30.3],[0.69,32.3],[0.7,34.2],[0.71,36.1],[0.72,38.1],[0.73,40.0],[0.74,42.1],[0.75,44.3],[0.76,46.6],[0.77,48.9],[0.78,51.1],[0.79,53.3],[0.8,55.5],[0.81,57.7],[0.82,59.8],[0.83,62.0],[0.84,64.1],[0.85,66.3],[0.86,68.7],[0.87,70.9],[0.88,73.2],[0.89,75.3],[0.9,77.4],[0.91,79.7],[0.92,82.1],[0.93,84.4],[0.94,86.5],[0.95,88.5],[0.96,90.7],[0.97,92.9],[0.98,95.3],[0.99,97.7],[1.0,99.9]];
 function p3m(r){if(!(r>0))return null;if(r>=1)return 100;if(r<=P3M[0][0])return P3M[0][1];for(let i=1;i<P3M.length;i++){if(r<=P3M[i][0]){const a=P3M[i-1],b=P3M[i];return a[1]+(b[1]-a[1])*(r-a[0])/(b[0]-a[0]);}}return 100;}
