@@ -1,20 +1,21 @@
 name: xrp dashboard build
-# 5분마다 선박 대시보드와 같은 계산(app/dash.py)을 돌려 site 브랜치(휴대폰 화면)에 올림. 바뀌는 상태 파일(app/*.json)은 site 브랜치 state/ 에 이어서 보관
+# 한 번 켜지면 약 6시간 동안 2분마다(끝나면 다음 실행을 스스로 켬, 예약 30분은 끊겼을 때 되살리는 용도) 선박 대시보드와 같은 계산(app/dash.py)을 돌려 site 브랜치(휴대폰 화면)에 올림. 바뀌는 상태 파일(app/*.json)은 site 브랜치 state/ 에 이어서 보관
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: xrp-site
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: 이전 상태 가져오기
@@ -25,17 +26,27 @@ jobs:
             [ -d /tmp/prev/state ] && cp -f /tmp/prev/state/*.json app/ || true
             git reset -q
           fi
-      - name: 계산
+      - name: 계산·올리기 반복 (약 5시간 50분 동안 2분마다)
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          mkdir -p site
-          python3 app/build.py site
-      - name: site 브랜치에 올리기
-        run: |
-          cp index.html site/index.html
-          cp app/xrp_full_chart.html site/full.html
-          cp app/icon192.png app/icon512.png site/
-          printf '{"name":"XRP 차트","short_name":"XRP 차트","start_url":"index.html","display":"standalone","background_color":"#0e1116","theme_color":"#0e1116","icons":[{"src":"icon192.png","sizes":"192x192","type":"image/png"},{"src":"icon512.png","sizes":"512x512","type":"image/png"}]}' > site/manifest.json
-          mkdir -p site/state && cp app/*.json site/state/
-          cd site && git init -q -b site && git add -A
-          git -c user.name=xrp-bot -c user.email=xrp-bot@users.noreply.github.com commit -qm "site $(date -u +%m-%d_%H:%M)"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
+          # 2026-12-20 예약(cron) 실행이 15분~1시간씩 밀려 화면이 멈춰 보임 → 한 번 켜지면 안에서 2분마다 계산해 올리고, 끝날 때 다음 실행을 직접 켬
+          end=$(( $(date +%s) + 21000 ))
+          while :; do
+            rm -rf site && mkdir -p site
+            python3 app/build.py site || true
+            cp index.html site/index.html
+            cp app/xrp_full_chart.html site/full.html
+            cp app/icon192.png app/icon512.png site/
+            printf '{"name":"XRP 차트","short_name":"XRP 차트","start_url":"index.html","display":"standalone","background_color":"#0e1116","theme_color":"#0e1116","icons":[{"src":"icon192.png","sizes":"192x192","type":"image/png"},{"src":"icon512.png","sizes":"512x512","type":"image/png"}]}' > site/manifest.json
+            mkdir -p site/state && cp app/*.json site/state/
+            (cd site && git init -q -b site && git add -A && git -c user.name=xrp-bot -c user.email=xrp-bot@users.noreply.github.com commit -qm "site $(date -u +%m-%d_%H:%M)" && git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}" site) || echo "push 실패"
+            [ $(date +%s) -ge $end ] && break
+            sleep 100
+          done
+      - name: 다음 실행 켜기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml -R "${{ github.repository }}" --ref main || true
