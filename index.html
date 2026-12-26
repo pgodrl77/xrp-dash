@@ -1,0 +1,9 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XRP 실시간 차트</title><meta name="theme-color" content="#0e1116">
+<style>body{margin:0;background:#0e1116;color:#8a94a3;font:14px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style></head>
+<body><div id="m">불러오는 중…</div>
+<script>
+// 2026-12-21 githack 이 화면·계산 파일을 몇 시간씩 묵혀서 보여 줌 → 이 파일은 바뀌지 않는 시작 화면이고,
+// 실제 차트(app.html)는 GitHub 원본(최대 5분 캐시)에서 매번 새로 받아 띄움. 화면을 고쳐도 주소는 그대로.
+(async function go(n){try{const r=await fetch('https://raw.githubusercontent.com/pgodrl77/xrp-dash/main/app.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw r.status;const h=await r.text();document.open();document.write(h);document.close();}
+catch(e){document.getElementById('m').textContent='차트를 못 받음('+e+') — '+(n<5?'다시 시도 중…':'새로고침 해 주세요');if(n<5)setTimeout(()=>go(n+1),3000);}})(0);
+</script></body></html>
